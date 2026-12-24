@@ -135,20 +135,21 @@ def run_veille():
     jobs, failures = fetch_linkedin_jobs_past_month()
 
     if failures == len(KEYWORDS):
-        send_telegram("⚠️ Veille Onepoint : toutes les recherches LinkedIn ont échoué. Voir les logs GitHub Actions.")
         sys.exit("Toutes les recherches LinkedIn ont échoué.")
 
     seen = load_seen()
     new_jobs = [j for j in jobs if j["url"] not in seen]
 
-    if new_jobs:
-        blocks = [(f"🚨 {len(new_jobs)} nouvelle(s) offre(s) Onepoint sur LinkedIn :", None)]
-        for i, j in enumerate(new_jobs, start=1):
-            blocks.append(
-                (f"{i}. 🎯 {j['title']} ({j['location']})\n📅 {j['date']}\n🔗 {j['url']}", j["url"])
-            )
-    else:
-        blocks = [("ℹ️ Veille Onepoint : aucune nouvelle offre aujourd'hui.", None)]
+    # Pas de nouvelle offre : aucune notification
+    if not new_jobs:
+        print("Aucune nouvelle offre, rien n'est envoyé.")
+        return
+
+    blocks = [(f"🚨 {len(new_jobs)} nouvelle(s) offre(s) Onepoint sur LinkedIn :", None)]
+    for i, j in enumerate(new_jobs, start=1):
+        blocks.append(
+            (f"{i}. 🎯 {j['title']} ({j['location']})\n📅 {j['date']}\n🔗 {j['url']}", j["url"])
+        )
 
     if failures:
         blocks.append((f"⚠️ {failures} recherche(s) sur {len(KEYWORDS)} en échec : liste peut-être incomplète.", None))
